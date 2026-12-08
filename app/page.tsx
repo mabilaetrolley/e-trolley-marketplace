@@ -1,10 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES, categoryIcon, categoryLabel, cleanSearch, isUuid, rand } from "@/lib/constants";
 import DeliveryEstimate from "@/components/DeliveryEstimate";
+import Notice from "@/components/Notice";
+import { addToCart } from "@/app/cart/actions";
 
 export const dynamic = "force-dynamic";
 
-type SP = Promise<{ q?: string; category?: string; store?: string }>;
+type SP = Promise<{ q?: string; category?: string; store?: string; added?: string; cartError?: string }>;
 
 export default async function Home({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
@@ -35,6 +37,14 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   }>;
   const stores = storesRes.data ?? [];
   const filtered = !!(q || category || store);
+  const backUrl = (() => {
+    const u = new URLSearchParams();
+    if (q) u.set("q", q);
+    if (category) u.set("category", category);
+    if (store) u.set("store", store);
+    const qs = u.toString();
+    return (qs ? `/?${qs}` : "/") + "#shop";
+  })();
 
   const chip = (label: string, params: Record<string, string | undefined>, on: boolean) => {
     const usp = new URLSearchParams();
@@ -91,6 +101,8 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
           </div>
           <span>{products.length} product{products.length === 1 ? "" : "s"}</span>
         </div>
+        <Notice error={sp.cartError} message={sp.added ? `Added to your trolley: ${sp.added}. ` : undefined} />
+        {sp.added && <p><a className="primary" style={{ display: "inline-block" }} href="/cart">View trolley</a></p>}
         <div className="chips">
           {chip("All", {}, !filtered)}
           {CATEGORIES.map((c) => chip(c.label, { category: c.key, q: q || undefined, store }, category === c.key))}
@@ -122,6 +134,11 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
                   <p>
                     <small>{p.stock <= 5 ? `Only ${p.stock} left` : "In stock"} · same-day eligible</small>
                   </p>
+                  <form action={addToCart}>
+                    <input type="hidden" name="product_id" value={p.id} />
+                    <input type="hidden" name="back" value={backUrl} />
+                    <button className="add" type="submit">+ Add to trolley</button>
+                  </form>
                 </article>
               );
             })}

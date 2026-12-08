@@ -1,12 +1,21 @@
-import { getUser, hasRole } from "@/lib/supabase/server";
+import { createClient, getUser, hasRole } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 
 export default async function Header() {
   let user = null;
   let isAdmin = false;
+  let cartCount = 0;
   try {
     user = await getUser();
-    if (user) isAdmin = await hasRole(user.id, "admin");
+    if (user) {
+      isAdmin = await hasRole(user.id, "admin");
+      const supabase = await createClient();
+      const { data: cart } = await supabase.from("carts").select("id").eq("customer_id", user.id).maybeSingle();
+      if (cart) {
+        const { data: rows } = await supabase.from("cart_items").select("quantity").eq("cart_id", cart.id);
+        cartCount = (rows ?? []).reduce((n, r) => n + r.quantity, 0);
+      }
+    }
   } catch {
     // Environment not configured yet: render the signed-out header.
   }
@@ -27,6 +36,9 @@ export default async function Header() {
         <div className="nav-actions">
           {user ? (
             <>
+              <a className="ghost" href="/orders">
+                Orders
+              </a>
               <a className="ghost" href="/account">
                 Account
               </a>
@@ -38,6 +50,9 @@ export default async function Header() {
                   Admin
                 </a>
               )}
+              <a className="primary" href="/cart">
+                Trolley ({cartCount})
+              </a>
               <form action={signOut}>
                 <button className="ghost" type="submit">
                   Sign out
