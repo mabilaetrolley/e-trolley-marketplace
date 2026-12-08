@@ -45,17 +45,24 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   <br />
                   <span className="muted">{categoryLabel(s.category)} · {s.address}</span>
                 </td>
-                <td style={{ width: 340 }}>
-                  <form action={decideStore} className="row" style={{ flexWrap: "nowrap" }}>
-                    <input type="hidden" name="id" value={s.id} />
-                    <input name="reason" placeholder="Reason (required to suspend)" aria-label="Reason" />
+                <td style={{ width: 380 }}>
+                  <div className="row" style={{ flexWrap: "nowrap" }}>
                     {s.status !== "approved" && (
-                      <button className="btn-sm" name="decision" value="approve" type="submit">Approve</button>
+                      <form action={decideStore}>
+                        <input type="hidden" name="id" value={s.id} />
+                        <input type="hidden" name="decision" value="approve" />
+                        <button className="btn-sm" type="submit">Approve</button>
+                      </form>
                     )}
                     {s.status !== "suspended" && (
-                      <button className="btn-sm danger" name="decision" value="suspend" type="submit">Suspend</button>
+                      <form action={decideStore} className="row" style={{ flexWrap: "nowrap" }}>
+                        <input type="hidden" name="id" value={s.id} />
+                        <input type="hidden" name="decision" value="suspend" />
+                        <input name="reason" placeholder="Reason (required)" aria-label="Reason" />
+                        <button className="btn-sm danger" type="submit">Suspend</button>
+                      </form>
                     )}
-                  </form>
+                  </div>
                 </td>
               </tr>
             ))}
