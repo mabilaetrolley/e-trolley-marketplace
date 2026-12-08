@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { rand } from "@/lib/constants";
 import { STATUS_LABEL } from "@/lib/status";
+import { markNotificationsRead } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +16,37 @@ export default async function Orders() {
     .eq("customer_id", data.user.id)
     .order("created_at", { ascending: false });
 
+  const { data: notes } = await supabase
+    .from("notifications")
+    .select("id,message,read_at,created_at")
+    .eq("user_id", data.user.id)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  const unread = (notes ?? []).filter((n) => !n.read_at).length;
+
   return (
     <main className="page">
       <h1>My orders</h1>
+      {(notes ?? []).length > 0 && (
+        <div className="card">
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h3 style={{ margin: 0 }}>Updates{unread ? ` (${unread} new)` : ""}</h3>
+            {unread > 0 && (
+              <form action={markNotificationsRead}><button className="btn-sm light" type="submit">Mark all read</button></form>
+            )}
+          </div>
+          <table className="table">
+            <tbody>
+              {(notes ?? []).map((n) => (
+                <tr key={n.id}>
+                  <td>{n.read_at ? n.message : <b>{n.message}</b>}</td>
+                  <td className="muted" style={{ textAlign: "right", whiteSpace: "nowrap" }}>{new Date(n.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {(orders ?? []).length === 0 ? (
         <div className="empty">
           <p><b>No orders yet.</b></p>

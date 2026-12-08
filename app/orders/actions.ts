@@ -4,6 +4,14 @@ import { redirect } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/constants";
 
+export async function markNotificationsRead() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login?next=/orders");
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", data.user.id).is("read_at", null);
+  redirect("/orders");
+}
+
 export async function cancelUnpaidOrder(fd: FormData) {
   const id = String(fd.get("id") ?? "");
   const supabase = await createClient();

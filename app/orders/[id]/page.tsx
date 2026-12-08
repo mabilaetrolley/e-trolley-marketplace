@@ -26,10 +26,15 @@ export default async function OrderPage({
 
   const [{ data: items }, { data: deliveries }, { data: payments }, { data: history }] = await Promise.all([
     supabase.from("order_items").select("id,store_id,product_name,quantity,unit_price").eq("order_id", id),
-    supabase.from("deliveries").select("id,store_id,distance_km,fee,status").eq("order_id", id),
+    supabase.from("deliveries").select("id,store_id,distance_km,fee,status,fulfilment_status,fulfilment_note").eq("order_id", id),
     supabase.from("payments").select("status,amount,verified_at").eq("order_id", id).order("verified_at", { ascending: false, nullsFirst: false }),
     supabase.from("order_status_history").select("status,note,recorded_at").eq("order_id", id).order("recorded_at"),
   ]);
+  const { data: storeRows } = (items ?? []).length
+    ? await supabase.from("stores").select("id,name").in("id", [...new Set((items ?? []).map((i) => i.store_id))])
+    : { data: [] as { id: string; name: string }[] };
+  const storeName = (sid: string) => (storeRows ?? []).find((s) => s.id === sid)?.name ?? "Store";
+  const LEG: Record<string, string> = { new: "Waiting for the store", accepted: "Accepted", picking: "Being picked", ready: "Ready for the driver", rejected: "Could not be fulfilled" };
   const paid = (payments ?? []).some((p) => p.status === "paid");
   const waiting = order.status === "pending_payment" && sp.paid === "1";
   const stepIndex = HAPPY_PATH.indexOf(order.status);
@@ -88,6 +93,23 @@ export default async function OrderPage({
         </div>
         <div className="total"><span>Total</span><span>{rand(order.grand_total)}</span></div>
       </div>
+
+      {paid && (deliveries ?? []).length > 0 && (
+        <div className="card">
+          <h3>Store progress</h3>
+          <table className="table">
+            <tbody>
+              {(deliveries ?? []).map((d) => (
+                <tr key={d.id}>
+                  <td><b>{storeName(d.store_id)}</b></td>
+                  <td><span className={`tag ${d.fulfilment_status === "rejected" ? "suspended" : d.fulfilment_status === "new" ? "pending" : "approved"}`}>{LEG[d.fulfilment_status] ?? d.fulfilment_status}</span></td>
+                  <td className="muted">{d.fulfilment_status === "rejected" ? "We will arrange a refund for this part." : `${d.distance_km} km delivery`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="card">
         <h3>Timeline</h3>

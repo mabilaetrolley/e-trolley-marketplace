@@ -19,6 +19,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     admin.from("user_roles").select("user_id", { count: "exact", head: true }).eq("role", "customer"),
     admin.from("products").select("id", { count: "exact", head: true }),
   ]);
+  const { data: attention } = await admin
+    .from("audit_logs")
+    .select("id,action,entity_id,metadata,created_at")
+    .in("action", ["retailer_rejected_needs_refund", "order_failed_needs_refund", "late_payment_needs_refund", "payment_amount_mismatch"])
+    .order("created_at", { ascending: false })
+    .limit(20);
   const order = { pending: 0, approved: 1, suspended: 2 } as Record<string, number>;
   const sorted = [...(stores ?? [])].sort((a, b) => order[a.status] - order[b.status]);
 
@@ -32,6 +38,22 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <div><div className="price">{(stores ?? []).length}</div><span className="muted">stores</span></div>
           <div><div className="price">{products ?? 0}</div><span className="muted">products</span></div>
         </div>
+      </div>
+      <div className="card">
+        <h2>Needs attention (refunds)</h2>
+        {(attention ?? []).length === 0 && <p className="muted">Nothing needs a refund or review.</p>}
+        <table className="table">
+          <tbody>
+            {(attention ?? []).map((a) => (
+              <tr key={a.id}>
+                <td><span className="tag pending">{a.action.replace(/_/g, " ")}</span></td>
+                <td className="muted">{a.entity_id ? `Ref ${String(a.entity_id).slice(0, 8).toUpperCase()}` : ""} {JSON.stringify(a.metadata)}</td>
+                <td className="muted" style={{ whiteSpace: "nowrap" }}>{new Date(a.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted">Refunds are paid back through your PayFast dashboard for now. An in-app refund workflow is planned.</p>
       </div>
       <div className="card">
         <h2>Stores</h2>

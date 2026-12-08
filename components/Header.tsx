@@ -5,11 +5,14 @@ export default async function Header() {
   let user = null;
   let isAdmin = false;
   let cartCount = 0;
+  let unread = 0;
   try {
     user = await getUser();
     if (user) {
       isAdmin = await hasRole(user.id, "admin");
       const supabase = await createClient();
+      const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
+      unread = count ?? 0;
       const { data: cart } = await supabase.from("carts").select("id").eq("customer_id", user.id).maybeSingle();
       if (cart) {
         const { data: rows } = await supabase.from("cart_items").select("quantity").eq("cart_id", cart.id);
@@ -37,7 +40,7 @@ export default async function Header() {
           {user ? (
             <>
               <a className="ghost" href="/orders">
-                Orders
+                Orders{unread > 0 ? ` (${unread})` : ""}
               </a>
               <a className="ghost" href="/account">
                 Account

@@ -49,6 +49,9 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ e
   return (
     <main className="page">
       <h1>Retailer portal</h1>
+      {stores.length > 0 && (
+        <p><a className="primary" style={{ display: "inline-block" }} href="/sell/orders">Incoming orders</a></p>
+      )}
       <Notice error={sp.error} message={sp.message} />
 
       {stores.map((st) => {
