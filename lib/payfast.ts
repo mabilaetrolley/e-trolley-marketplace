@@ -12,19 +12,20 @@ export function pfConfig() {
   const live = process.env.PAYFAST_MODE === "live";
   let merchantId = process.env.PAYFAST_MERCHANT_ID || "";
   let merchantKey = process.env.PAYFAST_MERCHANT_KEY || "";
-  const passphrase = process.env.PAYFAST_PASSPHRASE || "";
+  let passphrase = process.env.PAYFAST_PASSPHRASE || "";
   if (!merchantId || !merchantKey) {
     if (live) throw new Error("PayFast live credentials are not configured");
     // PayFast's public sandbox test merchant. No real money moves.
     merchantId = "10000100";
     merchantKey = "46f0cd694581a";
+    passphrase = "jt7NOE43FZPn"; // published with the public sandbox test merchant
   }
   const host = live ? "www.payfast.co.za" : "sandbox.payfast.co.za";
   return {
     live,
     merchantId,
     merchantKey,
-    passphrase: merchantId === "10000100" && !process.env.PAYFAST_PASSPHRASE ? "" : passphrase,
+    passphrase,
     host,
     processUrl: `https://${host}/eng/process`,
     validateUrl: `https://${host}/eng/query/validate`,

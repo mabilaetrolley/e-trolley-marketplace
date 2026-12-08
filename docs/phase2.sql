@@ -161,3 +161,16 @@ grant execute on function public.fail_payment(text, jsonb) to service_role;
 -- One open cart line per product.
 create unique index if not exists cart_items_cart_product_uniq on public.cart_items (cart_id, product_id) where variant_id is null;
 create unique index if not exists carts_customer_uniq on public.carts (customer_id);
+
+-- FIX (8 Dec 2026): the original orders/order_items/deliveries policies referenced each other and caused
+-- "infinite recursion detected in policy". Membership checks now go through SECURITY DEFINER helpers.
+create or replace function public.is_order_store_member(p_order uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists(select 1 from public.order_items oi where oi.order_id = p_order and public.manages_store(oi.store_id)) $$;
+create or replace function public.is_order_driver(p_order uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists(select 1 from public.deliveries d where d.order_id = p_order and d.driver_id = (select auth.uid())) $$;
+revoke all on function public.is_order_store_member(uuid), public.is_order_driver(uuid) from public, anon;
+grant execute on function public.is_order_store_member(uuid), public.is_order_driver(uuid) to authenticated;
+drop policy if exists order_parties on public.orders;
+create policy order_parties on public.orders for select to authenticated using (
+  customer_id = (select auth.uid()) or public.has_role('admin') or public.has_role('logistics')
+  or public.is_order_store_member(id) or public.is_order_driver(id));

@@ -61,14 +61,19 @@ async function roadKm(a: Coord, b: Coord): Promise<number> {
 
 type Place = { id: string; text: string; latitude: number | null; longitude: number | null };
 
-async function locate(table: "addresses" | "stores", place: Place, fallbackText: string): Promise<Coord | null> {
-  if (place.latitude != null && place.longitude != null) return { lat: Number(place.latitude), lon: Number(place.longitude) };
-  let c = await geocode(`${place.text}, South Africa`);
-  if (!c && fallbackText) c = await geocode(`${fallbackText}, South Africa`);
-  if (c) {
-    await createAdminClient().from(table).update({ latitude: c.lat, longitude: c.lon }).eq("id", place.id);
+type Located = { c: Coord; precise: boolean };
+
+// Only exact (street-level) matches are cached. A town-centre fallback is flagged imprecise so we never
+// under-charge a delivery because two different places collapsed to the same point.
+async function locate(table: "addresses" | "stores", place: Place, fallbackText: string): Promise<Located | null> {
+  if (place.latitude != null && place.longitude != null) return { c: { lat: Number(place.latitude), lon: Number(place.longitude) }, precise: true };
+  const exact = place.text.trim() ? await geocode(`${place.text}, South Africa`) : null;
+  if (exact) {
+    await createAdminClient().from(table).update({ latitude: exact.lat, longitude: exact.lon }).eq("id", place.id);
+    return { c: exact, precise: true };
   }
-  return c;
+  const rough = fallbackText ? await geocode(`${fallbackText}, South Africa`) : null;
+  return rough ? { c: rough, precise: false } : null;
 }
 
 export async function quoteLegs(
@@ -85,11 +90,11 @@ export async function quoteLegs(
     const origin = dest
       ? await locate("stores", { id: s.id, text: s.address ?? "", latitude: s.latitude, longitude: s.longitude }, "Thohoyandou")
       : null;
-    if (!dest || !origin) {
+    if (!dest || !origin || !dest.precise || !origin.precise) {
       legs.push({ storeId: s.id, storeName: s.name, km: PILOT_STANDARD_KM, fee: feeForKm(PILOT_STANDARD_KM)!, estimated: true, serviceable: true });
       continue;
     }
-    const km = Math.round((await roadKm(origin, dest)) * 10) / 10;
+    const km = Math.round((await roadKm(origin.c, dest.c)) * 10) / 10;
     const fee = feeForKm(km);
     legs.push({ storeId: s.id, storeName: s.name, km, fee: fee ?? 0, estimated: false, serviceable: fee !== null });
   }
