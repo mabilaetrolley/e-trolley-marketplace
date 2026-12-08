@@ -10,8 +10,17 @@ Community grocery and last-mile delivery marketplace (Thohoyandou pilot).
 Customer sign-up / sign-in / password reset, profile and addresses, public catalogue with search and filters,
 retailer store registration and product management, administrator store approval (audited).
 
+## Phase 2 (built)
+Trolley, checkout, server-side delivery quote (R25 + R3/km, capped R37 to 5 km, +R4/km to 10 km, one leg per store),
+atomic order placement with stock reservation (docs/phase2.sql), PayFast hosted payment, verified ITN webhook
+(/api/payfast/notify: signature, source IP, merchant, PayFast server confirmation, amount match, idempotent), order tracking.
+Unpaid orders release their stock after 30 minutes or when cancelled.
+
 ## Environment variables (set in Vercel)
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (public) and `SUPABASE_SECRET_KEY` (server only).
+
+PayFast: leave `PAYFAST_MODE` unset for the sandbox (uses PayFast's public test merchant, no real money). For real payments set
+`PAYFAST_MODE=live`, `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY` and `PAYFAST_PASSPHRASE` (the passphrase must also be set in the PayFast dashboard) and redeploy.
 
 Roles are only ever assigned by server code. To make someone an administrator, run in the Supabase SQL editor:
 
@@ -22,4 +31,4 @@ on conflict do nothing;
 ```
 
 ## Next phases
-Cart and checkout, Paystack payments and webhooks, fulfilment, dispatch and driver portal, logistics and admin reporting.
+Retailer order fulfilment (accept, pick, ready), dispatch and driver portal, proof of delivery, refunds and settlements, logistics and admin reporting, product images/videos.
