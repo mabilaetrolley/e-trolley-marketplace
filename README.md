@@ -16,6 +16,10 @@ atomic order placement with stock reservation (docs/phase2.sql), PayFast hosted 
 (/api/payfast/notify: signature, source IP, merchant, PayFast server confirmation, amount match, idempotent), order tracking.
 Unpaid orders release their stock after 30 minutes or when cancelled.
 
+## Phase 4a (built)
+Retailer fulfilment (`/sell/orders`): accept, start picking, mark ready, reject with a reason (stock returned, refund flagged on the admin page).
+Each store fulfils its own leg; the order status is derived from the legs (`docs/phase4a.sql`). Customers see per-store progress and in-app updates.
+
 ## Environment variables (set in Vercel)
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (public) and `SUPABASE_SECRET_KEY` (server only).
 
@@ -31,4 +35,4 @@ on conflict do nothing;
 ```
 
 ## Next phases
-Retailer order fulfilment (accept, pick, ready), dispatch and driver portal, proof of delivery, refunds and settlements, logistics and admin reporting, product images/videos.
+Dispatch and driver portal, proof of delivery, refunds and settlements, logistics and admin reporting, product images/videos.
