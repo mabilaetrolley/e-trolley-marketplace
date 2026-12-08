@@ -1,0 +1,67 @@
+import { notFound, redirect } from "next/navigation";
+import { createAdminClient, createClient, hasRole } from "@/lib/supabase/server";
+import Notice from "@/components/Notice";
+import { categoryLabel } from "@/lib/constants";
+import { decideStore } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function Admin({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  const sp = await searchParams;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login?next=/admin");
+  if (!(await hasRole(data.user.id, "admin"))) notFound();
+
+  const admin = createAdminClient();
+  const [{ data: stores }, { count: customers }, { count: products }] = await Promise.all([
+    admin.from("stores").select("id,name,category,address,status,created_at").order("created_at", { ascending: false }),
+    admin.from("user_roles").select("user_id", { count: "exact", head: true }).eq("role", "customer"),
+    admin.from("products").select("id", { count: "exact", head: true }),
+  ]);
+  const order = { pending: 0, approved: 1, suspended: 2 } as Record<string, number>;
+  const sorted = [...(stores ?? [])].sort((a, b) => order[a.status] - order[b.status]);
+
+  return (
+    <main className="page">
+      <h1>Administrator</h1>
+      <Notice error={sp.error} message={sp.message} />
+      <div className="card">
+        <div className="row" style={{ gap: 30 }}>
+          <div><div className="price">{customers ?? 0}</div><span className="muted">customers</span></div>
+          <div><div className="price">{(stores ?? []).length}</div><span className="muted">stores</span></div>
+          <div><div className="price">{products ?? 0}</div><span className="muted">products</span></div>
+        </div>
+      </div>
+      <div className="card">
+        <h2>Stores</h2>
+        {sorted.length === 0 && <p className="muted">No stores have applied yet.</p>}
+        <table className="table">
+          <tbody>
+            {sorted.map((s) => (
+              <tr key={s.id}>
+                <td>
+                  <b>{s.name}</b> <span className={`tag ${s.status}`}>{s.status}</span>
+                  <br />
+                  <span className="muted">{categoryLabel(s.category)} · {s.address}</span>
+                </td>
+                <td style={{ width: 340 }}>
+                  <form action={decideStore} className="row" style={{ flexWrap: "nowrap" }}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <input name="reason" placeholder="Reason (required to suspend)" aria-label="Reason" />
+                    {s.status !== "approved" && (
+                      <button className="btn-sm" name="decision" value="approve" type="submit">Approve</button>
+                    )}
+                    {s.status !== "suspended" && (
+                      <button className="btn-sm danger" name="decision" value="suspend" type="submit">Suspend</button>
+                    )}
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  );
+}
