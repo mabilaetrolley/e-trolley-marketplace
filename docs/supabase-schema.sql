@@ -99,3 +99,6 @@ on conflict (id) do nothing;
 -- No client storage policies in baseline: signed upload/download URLs issued by authenticated
 -- server endpoints after store membership, moderation and order-party checks.
 -- Before enabling client uploads, implement storage.objects RLS for scoped paths and test carefully.
+
+-- PATCH (applied 8 Dec 2026): anon-readable policies call these helpers, so anon needs EXECUTE or public reads fail with 'permission denied for function manages_store'. Both return false when auth.uid() is null.
+grant execute on function public.has_role(public.app_role), public.manages_store(uuid) to anon;
