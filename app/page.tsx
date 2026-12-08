@@ -15,8 +15,9 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   const supabase = await createClient();
   let query = supabase
     .from("products")
-    .select("id,name,category,description,price,stock,stores(id,name)")
+    .select("id,name,category,description,price,stock,stores!inner(id,name,status)")
     .eq("is_published", true)
+    .eq("stores.status", "approved") // store owners can see their own drafts via RLS; the public shelf must not
     .gt("stock", 0)
     .order("created_at", { ascending: false })
     .limit(60);
