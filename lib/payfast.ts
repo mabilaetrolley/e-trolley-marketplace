@@ -16,9 +16,9 @@ export function pfConfig() {
   if (!merchantId || !merchantKey) {
     if (live) throw new Error("PayFast live credentials are not configured");
     // PayFast's public sandbox test merchant. No real money moves.
-    merchantId = "10000100";
-    merchantKey = "46f0cd694581a";
-    passphrase = "jt7NOE43FZPn"; // published with the public sandbox test merchant
+    merchantId = "10004002";
+    merchantKey = "q1cd2rdny4a53";
+    passphrase = "payfast"; // PayFast's published sandbox test merchant (with passphrase)
   }
   const host = live ? "www.payfast.co.za" : "sandbox.payfast.co.za";
   return {
