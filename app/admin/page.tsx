@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createAdminClient, createClient, hasRole } from "@/lib/supabase/server";
 import Notice from "@/components/Notice";
 import { categoryLabel } from "@/lib/constants";
-import { decideStore } from "./actions";
+import { decideDriver, decideStore, grantLogistics } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +22,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const { data: attention } = await admin
     .from("audit_logs")
     .select("id,action,entity_id,metadata,created_at")
-    .in("action", ["retailer_rejected_needs_refund", "order_failed_needs_refund", "late_payment_needs_refund", "payment_amount_mismatch"])
+    .in("action", ["retailer_rejected_needs_refund", "order_failed_needs_refund", "late_payment_needs_refund", "payment_amount_mismatch", "delivery_failed_needs_attention"])
     .order("created_at", { ascending: false })
     .limit(20);
+  const { data: driverRows } = await admin.from("drivers").select("user_id,approved,available,vehicle_type,vehicle_reg,applied_at,decided_at,decision_note").order("applied_at", { ascending: false });
+  const dIds = (driverRows ?? []).map((d) => d.user_id);
+  const { data: dProfs } = dIds.length ? await admin.from("profiles").select("id,full_name,phone").in("id", dIds) : { data: [] };
+  const dState = (d: { approved: boolean; decided_at: string | null }) => (d.approved ? "approved" : d.decided_at ? "suspended" : "pending");
+  const dRank = { pending: 0, approved: 1, suspended: 2 } as Record<string, number>;
+  const dSorted = [...(driverRows ?? [])].sort((a, b) => dRank[dState(a)] - dRank[dState(b)]);
   const order = { pending: 0, approved: 1, suspended: 2 } as Record<string, number>;
   const sorted = [...(stores ?? [])].sort((a, b) => order[a.status] - order[b.status]);
 
@@ -54,6 +60,50 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </tbody>
         </table>
         <p className="muted">Refunds are paid back through your PayFast dashboard for now. An in-app refund workflow is planned.</p>
+      </div>
+      <div className="card">
+        <h2>Drivers</h2>
+        {dSorted.length === 0 && <p className="muted">No driver applications yet.</p>}
+        <table className="table">
+          <tbody>
+            {dSorted.map((d) => {
+              const p = (dProfs ?? []).find((x) => x.id === d.user_id);
+              const st = dState(d);
+              return (
+                <tr key={d.user_id}>
+                  <td>
+                    <b>{p?.full_name || "Unnamed"}</b> <span className={`tag ${st}`}>{st}</span>
+                    <br />
+                    <span className="muted">{d.vehicle_type}{d.vehicle_reg ? ` · ${d.vehicle_reg}` : ""} · {p?.phone ?? "no phone"}{d.decision_note ? ` · ${d.decision_note}` : ""}</span>
+                  </td>
+                  <td style={{ width: 380 }}>
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      {st !== "approved" && (
+                        <form action={decideDriver}>
+                          <input type="hidden" name="id" value={d.user_id} />
+                          <input type="hidden" name="decision" value="approve" />
+                          <button className="btn-sm" type="submit">Approve</button>
+                        </form>
+                      )}
+                      {st !== "suspended" && (
+                        <form action={decideDriver} className="row" style={{ flexWrap: "nowrap" }}>
+                          <input type="hidden" name="id" value={d.user_id} />
+                          <input type="hidden" name="decision" value="suspend" />
+                          <input name="reason" placeholder="Reason (required)" aria-label="Reason" />
+                          <button className="btn-sm danger" type="submit">{st === "pending" ? "Decline" : "Suspend"}</button>
+                        </form>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <form action={grantLogistics} className="row" style={{ marginTop: 14 }}>
+          <input name="email" type="email" placeholder="Give dispatch access to (email)" aria-label="Email" style={{ padding: 8, border: "1px solid var(--line)", borderRadius: 8, minWidth: 260 }} />
+          <button className="btn-sm" type="submit">Grant dispatch access</button>
+        </form>
       </div>
       <div className="card">
         <h2>Stores</h2>

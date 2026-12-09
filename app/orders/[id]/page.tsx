@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isUuid, rand } from "@/lib/constants";
 import { HAPPY_PATH, STATUS_LABEL } from "@/lib/status";
+import { legStage } from "@/lib/legs";
 import { cancelUnpaidOrder } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function OrderPage({
 
   const [{ data: items }, { data: deliveries }, { data: payments }, { data: history }] = await Promise.all([
     supabase.from("order_items").select("id,store_id,product_name,quantity,unit_price").eq("order_id", id),
-    supabase.from("deliveries").select("id,store_id,distance_km,fee,status,fulfilment_status,fulfilment_note").eq("order_id", id),
+    supabase.from("deliveries").select("id,store_id,driver_id,distance_km,fee,status,fulfilment_status,fulfilment_note").eq("order_id", id),
     supabase.from("payments").select("status,amount,verified_at").eq("order_id", id).order("verified_at", { ascending: false, nullsFirst: false }),
     supabase.from("order_status_history").select("status,note,recorded_at").eq("order_id", id).order("recorded_at"),
   ]);
@@ -34,7 +35,24 @@ export default async function OrderPage({
     ? await supabase.from("stores").select("id,name").in("id", [...new Set((items ?? []).map((i) => i.store_id))])
     : { data: [] as { id: string; name: string }[] };
   const storeName = (sid: string) => (storeRows ?? []).find((s) => s.id === sid)?.name ?? "Store";
-  const LEG: Record<string, string> = { new: "Waiting for the store", accepted: "Accepted", picking: "Being picked", ready: "Ready for the driver", rejected: "Could not be fulfilled" };
+  const driverIds = [...new Set((deliveries ?? []).map((d) => d.driver_id).filter(Boolean))] as string[];
+  const adminDb = createAdminClient();
+  const [{ data: drvProfs }, { data: drvRows }, { data: pods }] = await Promise.all([
+    driverIds.length ? adminDb.from("profiles").select("id,full_name").in("id", driverIds) : { data: [] },
+    driverIds.length ? adminDb.from("drivers").select("user_id,vehicle_type").in("user_id", driverIds) : { data: [] },
+    (deliveries ?? []).length ? supabase.from("proof_of_delivery").select("delivery_id,storage_path").in("delivery_id", (deliveries ?? []).map((d) => d.id)) : { data: [] },
+  ]);
+  const proofUrls: Record<string, string> = {};
+  for (const p of pods ?? []) {
+    const { data: signed } = await adminDb.storage.from("proof-of-delivery").createSignedUrl(p.storage_path, 3600);
+    if (signed?.signedUrl) proofUrls[p.delivery_id] = signed.signedUrl;
+  }
+  const driverLabel = (id: string | null) => {
+    if (!id) return "";
+    const first = (drvProfs ?? []).find((p) => p.id === id)?.full_name?.split(" ")[0] ?? "Your driver";
+    const veh = (drvRows ?? []).find((d) => d.user_id === id)?.vehicle_type;
+    return `${first}${veh ? ` (${veh.toLowerCase()})` : ""}`;
+  };
   const paid = (payments ?? []).some((p) => p.status === "paid");
   const waiting = order.status === "pending_payment" && sp.paid === "1";
   const stepIndex = HAPPY_PATH.indexOf(order.status);
@@ -96,16 +114,30 @@ export default async function OrderPage({
 
       {paid && (deliveries ?? []).length > 0 && (
         <div className="card">
-          <h3>Store progress</h3>
+          <h3>Delivery progress</h3>
           <table className="table">
             <tbody>
-              {(deliveries ?? []).map((d) => (
-                <tr key={d.id}>
-                  <td><b>{storeName(d.store_id)}</b></td>
-                  <td><span className={`tag ${d.fulfilment_status === "rejected" ? "suspended" : d.fulfilment_status === "new" ? "pending" : "approved"}`}>{LEG[d.fulfilment_status] ?? d.fulfilment_status}</span></td>
-                  <td className="muted">{d.fulfilment_status === "rejected" ? "We will arrange a refund for this part." : `${d.distance_km} km delivery`}</td>
-                </tr>
-              ))}
+              {(deliveries ?? []).map((d) => {
+                const stage = legStage(d.fulfilment_status, d.status);
+                return (
+                  <tr key={d.id}>
+                    <td><b>{storeName(d.store_id)}</b></td>
+                    <td><span className={`tag ${stage.tone}`}>{stage.label}</span></td>
+                    <td className="muted">
+                      {d.fulfilment_status === "rejected"
+                        ? "We will arrange a refund for this part."
+                        : d.status === "failed"
+                          ? "Our team will contact you."
+                          : d.driver_id && d.status !== "delivered"
+                            ? `Driver: ${driverLabel(d.driver_id)}`
+                            : d.status === "delivered"
+                              ? "Delivered"
+                              : `${d.distance_km} km delivery`}
+                      {proofUrls[d.id] && <> · <a href={proofUrls[d.id]} target="_blank" rel="noreferrer">View delivery photo</a></>}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

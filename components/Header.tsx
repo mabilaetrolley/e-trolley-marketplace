@@ -4,12 +4,14 @@ import { signOut } from "@/app/actions/auth";
 export default async function Header() {
   let user = null;
   let isAdmin = false;
+  let isDispatch = false;
   let cartCount = 0;
   let unread = 0;
   try {
     user = await getUser();
     if (user) {
       isAdmin = await hasRole(user.id, "admin");
+      isDispatch = isAdmin || (await hasRole(user.id, "logistics"));
       const supabase = await createClient();
       const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
       unread = count ?? 0;
@@ -48,6 +50,14 @@ export default async function Header() {
               <a className="ghost" href="/sell">
                 Sell
               </a>
+              <a className="ghost" href="/driver">
+                Drive
+              </a>
+              {isDispatch && (
+                <a className="ghost" href="/logistics">
+                  Dispatch
+                </a>
+              )}
               {isAdmin && (
                 <a className="ghost" href="/admin">
                   Admin
