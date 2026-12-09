@@ -20,6 +20,9 @@ Unpaid orders release their stock after 30 minutes or when cancelled.
 Retailer fulfilment (`/sell/orders`): accept, start picking, mark ready, reject with a reason (stock returned, refund flagged on the admin page).
 Each store fulfils its own leg; the order status is derived from the legs (`docs/phase4a.sql`). Customers see per-store progress and in-app updates.
 
+## Phase 5 (built)
+Drivers and dispatch (`docs/phase5.sql`): driver applications at `/driver` with admin approval, an open job board, accept or hand back, collect, start, deliver with a proof photo (private bucket, signed links), or report a failed delivery. Logistics and admin use `/logistics` to assign, take back and watch jobs. Order status follows the slowest leg. Driver earnings are recorded in `settlements` (pilot: 100% of the leg fee, change the factor in `driver_advance`).
+
 ## Environment variables (set in Vercel)
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (public) and `SUPABASE_SECRET_KEY` (server only).
 

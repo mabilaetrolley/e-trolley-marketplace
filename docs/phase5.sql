@@ -52,7 +52,7 @@ begin
       when 'driver_assigned' then 'A driver has been assigned to your order.'
       when 'collected' then 'Your driver has collected your order.'
       when 'en_route' then 'Your driver is on the way.'
-      when 'delivered' then 'Your order was delivered. Enjoy!'
+      when 'delivered' then case when v_dfail then 'The rest of your order was delivered.' else 'Your order was delivered. Enjoy!' end
       else null end;
   end if;
 

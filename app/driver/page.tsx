@@ -149,7 +149,7 @@ export default async function DriverPortal({ searchParams }: { searchParams: Pro
             <p><b>Drop-off:</b> {dropoff} · <a href={mapsLink(dropoff, a?.latitude, a?.longitude)} target="_blank" rel="noreferrer">Navigate</a></p>
             <p className="muted">
               {cust?.full_name?.split(" ")[0] ?? "Customer"}
-              {l.status !== "assigned" && cust?.phone ? <> · <a href={`tel:${cust.phone}`}>{cust.phone}</a></> : " · phone shows after you collect"}
+              {l.status === "assigned" ? " · phone shows after you collect" : cust?.phone ? <> · <a href={`tel:${cust.phone}`}>{cust.phone}</a></> : " · no phone on file"}
               {" · "}{l.distance_km} km · you earn {rand(Number(l.fee ?? 0))}
             </p>
             <ul className="muted" style={{ margin: "6px 0 10px 18px" }}>
