@@ -37,6 +37,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   return (
     <main className="page">
       <h1>Administrator</h1>
+      <p><a className="primary" style={{ display: "inline-block" }} href="/admin/money">Refunds and payouts</a></p>
       <Notice error={sp.error} message={sp.message} />
       <div className="card">
         <div className="row" style={{ gap: 30 }}>
@@ -59,7 +60,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             ))}
           </tbody>
         </table>
-        <p className="muted">Refunds are paid back through your PayFast dashboard for now. An in-app refund workflow is planned.</p>
+        <p className="muted">Record and track these on the <a href="/admin/money">Refunds and payouts</a> page, then pay the refund in your PayFast dashboard.</p>
       </div>
       <div className="card">
         <h2>Drivers</h2>

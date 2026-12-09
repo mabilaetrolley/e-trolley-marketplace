@@ -47,6 +47,8 @@ export default async function OrderPage({
     const { data: signed } = await adminDb.storage.from("proof-of-delivery").createSignedUrl(p.storage_path, 3600);
     if (signed?.signedUrl) proofUrls[p.delivery_id] = signed.signedUrl;
   }
+  const { data: myRefunds } = await adminDb.from("refunds").select("amount,status,delivery_id").eq("order_id", id).neq("status", "cancelled");
+  const refundFor = (did: string) => (myRefunds ?? []).find((r) => r.delivery_id === did);
   const driverLabel = (id: string | null) => {
     if (!id) return "";
     const first = (drvProfs ?? []).find((p) => p.id === id)?.full_name?.split(" ")[0] ?? "Your driver";
@@ -125,9 +127,9 @@ export default async function OrderPage({
                     <td><span className={`tag ${stage.tone}`}>{stage.label}</span></td>
                     <td className="muted">
                       {d.fulfilment_status === "rejected"
-                        ? "We will arrange a refund for this part."
+                        ? refundFor(d.id) ? (refundFor(d.id)!.status === "refunded" ? `Refunded ${rand(Number(refundFor(d.id)!.amount))}` : `Refund of ${rand(Number(refundFor(d.id)!.amount))} is being processed`) : "We will arrange a refund for this part."
                         : d.status === "failed"
-                          ? "Our team will contact you."
+                          ? refundFor(d.id) ? (refundFor(d.id)!.status === "refunded" ? `Refunded ${rand(Number(refundFor(d.id)!.amount))}` : `Refund of ${rand(Number(refundFor(d.id)!.amount))} is being processed`) : "Our team will contact you."
                           : d.driver_id && d.status !== "delivered"
                             ? `Driver: ${driverLabel(d.driver_id)}`
                             : d.status === "delivered"

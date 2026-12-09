@@ -47,6 +47,9 @@ export default async function SellerOrders({ searchParams }: { searchParams: Pro
       ])
     : [{ data: [] }, { data: [] }, { data: [] }];
 
+  const { data: pays } = await admin.from("settlements").select("amount,status,reference,paid_at,created_at").in("store_id", storeIds).order("created_at", { ascending: false }).limit(10);
+  const owing = (pays ?? []).filter((p) => p.status === "pending").reduce((t, p) => t + Number(p.amount), 0);
+  const paidOut = (pays ?? []).filter((p) => p.status === "paid").reduce((t, p) => t + Number(p.amount), 0);
   const rank = { new: 0, accepted: 1, picking: 2, ready: 3, rejected: 4 } as Record<string, number>;
   const sorted = [...legs].sort((a, b) => rank[a.fulfilment_status] - rank[b.fulfilment_status]);
   const storeName = (id: string) => stores.find((s) => s.id === id)?.name ?? "Store";
@@ -65,6 +68,7 @@ export default async function SellerOrders({ searchParams }: { searchParams: Pro
       <h1>Incoming orders</h1>
       <p><a href="/sell">← Back to products</a></p>
       <Notice error={sp.error} message={sp.message} />
+      <div className="card"><div className="row" style={{ gap: 30 }}><div><div className="price">{rand(owing)}</div><span className="muted">owed to you (delivered orders)</span></div><div><div className="price">{rand(paidOut)}</div><span className="muted">paid out (latest 10)</span></div></div></div>
       {sorted.length === 0 && <div className="empty"><b>No paid orders yet.</b><p>New orders appear here as soon as the customer&apos;s payment is confirmed.</p></div>}
       {sorted.map((l) => {
         const o = Array.isArray(l.orders) ? l.orders[0] : l.orders;
