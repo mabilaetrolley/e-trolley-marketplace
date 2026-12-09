@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import Notice from "@/components/Notice";
 import { CATEGORIES, categoryLabel, rand } from "@/lib/constants";
+import DocUpload from "@/components/DocUpload";
+import { STORE_DOCS, listDocs } from "@/lib/docs";
 import { addProduct, registerStore, updateProduct } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +48,9 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ e
         .order("created_at", { ascending: false })
     : { data: [] as Array<{ id: string; store_id: string; name: string; category: string | null; price: number; stock: number; is_published: boolean }> };
 
+  const docsByStore: Record<string, { kind: string; name: string }[]> = {};
+  for (const st of stores) docsByStore[st.id] = await listDocs("stores", st.id);
+
   return (
     <main className="page">
       <h1>Retailer portal</h1>
@@ -66,6 +71,8 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ e
               {categoryLabel(st.category)} · {st.address}
               {st.status !== "approved" && " · Your products are saved but hidden from customers until the store is approved."}
             </p>
+
+            <DocUpload subject="store" storeId={st.id} kinds={STORE_DOCS} uploaded={docsByStore[st.id] ?? []} />
 
             {list.length > 0 && (
               <table className="table">

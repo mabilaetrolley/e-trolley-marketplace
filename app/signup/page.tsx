@@ -39,7 +39,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
           <button className="primary" type="submit">Create account</button>
         </form>
         <p className="muted">
-          By signing up you agree to our terms and privacy notice (POPIA). Already registered? <a href="/login"><b>Sign in</b></a>
+          By signing up you agree to our <a href="/terms"><b>terms of use</b></a> and <a href="/privacy"><b>privacy notice (POPIA)</b></a>. Already registered? <a href="/login"><b>Sign in</b></a>
         </p>
       </div>
     </main>

@@ -33,11 +33,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div>
             <b>Trust</b>
             <p>
-              Privacy / POPIA
+              <a href="/privacy">Privacy / POPIA</a>
               <br />
-              Returns
+              <a href="/terms">Terms of use</a>
               <br />
-              Help centre
+              <a href="/returns">Returns and refunds</a>
+              <br />
+              <a href="/help">Help centre</a>
             </p>
           </div>
         </footer>

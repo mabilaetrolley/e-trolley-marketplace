@@ -4,6 +4,8 @@ import Notice from "@/components/Notice";
 import ProofPhoto from "@/components/ProofPhoto";
 import { rand } from "@/lib/constants";
 import { VEHICLES, legStage, mapsLink } from "@/lib/legs";
+import DocUpload from "@/components/DocUpload";
+import { DRIVER_DOCS, listDocs } from "@/lib/docs";
 import { advanceJob, applyAsDriver, releaseJob, setAvailability, takeJob } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,7 @@ export default async function DriverPortal({ searchParams }: { searchParams: Pro
   // 1. Not a driver yet: application form.
   if (!drv || (!drv.approved && !drv.decided_at)) {
     const { data: prof } = await admin.from("profiles").select("phone").eq("id", uid).maybeSingle();
+    const myDocs = drv ? await listDocs("drivers", uid) : [];
     return (
       <main className="page">
         <h1>Drive with E-Trolley</h1>
@@ -43,6 +46,7 @@ export default async function DriverPortal({ searchParams }: { searchParams: Pro
             <label className="field">Vehicle registration (leave empty for bicycle or on foot)<input name="vehicle_reg" defaultValue={drv?.vehicle_reg ?? ""} /></label>
             <button className="primary" type="submit">{drv ? "Update details" : "Submit application"}</button>
           </form>
+          {drv ? <DocUpload subject="driver" kinds={DRIVER_DOCS} uploaded={myDocs} /> : <p className="muted">After you submit, you can upload your ID and licence here.</p>}
         </div>
       </main>
     );

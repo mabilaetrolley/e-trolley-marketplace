@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createAdminClient, createClient, hasRole } from "@/lib/supabase/server";
 import Notice from "@/components/Notice";
 import { categoryLabel } from "@/lib/constants";
+import { listDocs, DOC_LABEL } from "@/lib/docs";
 import { decideDriver, decideStore, grantLogistics } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -31,13 +32,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const dState = (d: { approved: boolean; decided_at: string | null }) => (d.approved ? "approved" : d.decided_at ? "suspended" : "pending");
   const dRank = { pending: 0, approved: 1, suspended: 2 } as Record<string, number>;
   const dSorted = [...(driverRows ?? [])].sort((a, b) => dRank[dState(a)] - dRank[dState(b)]);
+  const driverDocs: Record<string, { kind: string; name: string; url: string }[]> = {};
+  for (const d of driverRows ?? []) driverDocs[d.user_id] = await listDocs("drivers", d.user_id);
+  const storeDocs: Record<string, { kind: string; name: string; url: string }[]> = {};
+  for (const st of stores ?? []) storeDocs[st.id] = await listDocs("stores", st.id);
+  const docLinks = (docs: { kind: string; name: string; url: string }[]) => docs.length === 0
+    ? <span className="muted"> · no documents</span>
+    : <><br /><span className="muted">Documents: </span>{docs.map((x) => <a key={x.name} href={x.url} target="_blank" rel="noreferrer" style={{ marginRight: 10 }}>{(DOC_LABEL[x.kind] ?? x.kind).split(" (")[0]}</a>)}</>;
   const order = { pending: 0, approved: 1, suspended: 2 } as Record<string, number>;
   const sorted = [...(stores ?? [])].sort((a, b) => order[a.status] - order[b.status]);
 
   return (
     <main className="page">
       <h1>Administrator</h1>
-      <p><a className="primary" style={{ display: "inline-block" }} href="/admin/money">Refunds and payouts</a></p>
+      <p><a className="primary" style={{ display: "inline-block" }} href="/admin/money">Refunds and payouts</a> <a className="ghost" style={{ display: "inline-block", border: "1px solid var(--line)", borderRadius: 8, padding: "8px 14px" }} href="/admin/pilot">Pilot readiness</a></p>
       <Notice error={sp.error} message={sp.message} />
       <div className="card">
         <div className="row" style={{ gap: 30 }}>
@@ -76,6 +84,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     <b>{p?.full_name || "Unnamed"}</b> <span className={`tag ${st}`}>{st}</span>
                     <br />
                     <span className="muted">{d.vehicle_type}{d.vehicle_reg ? ` · ${d.vehicle_reg}` : ""} · {p?.phone ?? "no phone"}{d.decision_note ? ` · ${d.decision_note}` : ""}</span>
+                    {docLinks(driverDocs[d.user_id] ?? [])}
                   </td>
                   <td style={{ width: 380 }}>
                     <div className="row" style={{ flexWrap: "nowrap" }}>
@@ -117,6 +126,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   <b>{s.name}</b> <span className={`tag ${s.status}`}>{s.status}</span>
                   <br />
                   <span className="muted">{categoryLabel(s.category)} · {s.address}</span>
+                  {docLinks(storeDocs[s.id] ?? [])}
                 </td>
                 <td style={{ width: 380 }}>
                   <div className="row" style={{ flexWrap: "nowrap" }}>
