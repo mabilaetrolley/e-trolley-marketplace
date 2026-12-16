@@ -128,7 +128,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
                 <article className="product" key={p.id}>
                   <div className="visual">{categoryIcon(p.category)}</div>
                   <small>{s ? <a href={`/?store=${s.id}#shop`}>{s.name}</a> : "Local store"}</small>
-                  <h3>{p.name}</h3>
+                  <h3><a href={`/products/${p.id}`}>{p.name}</a></h3>
                   <span className="price">{rand(p.price)}</span>
                   {p.description && <p className="meta">{p.description}</p>}
                   <p>
