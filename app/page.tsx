@@ -60,17 +60,17 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     <>
       <section className="hero">
         <div>
-          <span className="pill">LOCAL STORES. LOCAL DRIVERS. ONE PLATFORM.</span>
-          <h1>Your community’s trolley, delivered.</h1>
+          <span className="pill">YOUR NEIGHBOURHOOD MARKETPLACE</span>
+          <h1>Everything you need, delivered.</h1>
           <p>
             Order household essentials, curated family baskets and products from trusted neighbourhood retailers.
             Same-day logistics, transparent fees and secure checkout.
           </p>
           <a className="primary" style={{ background: "var(--lime)", color: "#163b24", display: "inline-block" }} href="#shop">
-            Start shopping
+            Browse products
           </a>{" "}
           <a className="ghost" style={{ display: "inline-block" }} href="/sell">
-            List your store
+            Become a seller
           </a>
         </div>
         <DeliveryEstimate />
@@ -80,7 +80,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <div className="section-head">
           <div>
             <small>SHOP YOUR WAY</small>
-            <h2>Popular categories</h2>
+            <h2>Shop by category</h2>
           </div>
         </div>
         <div className="cats">
@@ -97,7 +97,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <div className="section-head">
           <div>
             <small>ESSENTIALS AT FAIR PRICES</small>
-            <h2>{q ? `Results for “${q}”` : category ? categoryLabel(category) : "Community favourites"}</h2>
+            <h2>{q ? `Results for “${q}”` : category ? categoryLabel(category) : "Popular products"}</h2>
           </div>
           <span>{products.length} product{products.length === 1 ? "" : "s"}</span>
         </div>
@@ -128,7 +128,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
                 <article className="product" key={p.id}>
                   <div className="visual">{categoryIcon(p.category)}</div>
                   <small>{s ? <a href={`/?store=${s.id}#shop`}>{s.name}</a> : "Local store"}</small>
-                  <h3>{p.name}</h3>
+                  <h3><a href={`/products/${p.id}`}>{p.name}</a></h3>
                   <span className="price">{rand(p.price)}</span>
                   {p.description && <p className="meta">{p.description}</p>}
                   <p>
@@ -150,11 +150,11 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <div className="section-head">
           <div>
             <small>SUPPORT LOCAL</small>
-            <h2>Approved local stores</h2>
+            <h2>Browse local stores</h2>
           </div>
         </div>
         {stores.length === 0 ? (
-          <div className="empty">No stores have been approved yet.</div>
+          <div className="empty">Our local stores are being onboarded. Store names and listings will appear here as they are approved.</div>
         ) : (
           <div className="stores">
             {stores.map((s) => (
